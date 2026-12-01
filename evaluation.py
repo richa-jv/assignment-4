@@ -21,9 +21,31 @@ class Evaluator:
                     left = size - take[player][heap][size]
                     self.single[player][heap][size] = (
                         gain[player][heap][size] - self.single[1-player][heap][left])
+        # Each heap as a hot combinatorial game: its mean value for Black and
+        # its temperature, the gain from moving there first, both estimated
+        # from the forced-play values with Black or White moving first.
+        self.mean = []
+        self.temperature = []
+        for heap in range(len(heaps)):
+            black_first, white_first = self.single[0][heap], self.single[1][heap]
+            self.mean.append([(b - w) / 2 for b, w in zip(black_first, white_first)])
+            self.temperature.append([(b + w) / 2 for b, w in zip(black_first, white_first)])
 
     def value(self, sizes, toplay):
-        return self.colour_value(sizes, toplay)
+        return self.temperature_value(sizes, toplay)
+
+    def temperature_value(self, sizes, toplay):
+        """Sum of the heap means, plus the tempo from both players taking
+        turns at the hottest remaining heap."""
+        mean = 0
+        temperatures = []
+        for means, temps, size in zip(self.mean, self.temperature, sizes):
+            if size:
+                mean += means[size]
+                temperatures.append(temps[size])
+        temperatures.sort(reverse=True)
+        tempo = sum(temperatures[0::2]) - sum(temperatures[1::2])
+        return (mean if toplay == 0 else -mean) + tempo
 
     def colour_value(self, sizes, toplay):
         """Attribute buried tokens by colour, with a tempo estimate at the top."""
